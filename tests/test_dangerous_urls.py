@@ -205,11 +205,93 @@ class TestPrefilter:
             '<object data="data:text/html,x"></object>',
             '<a href="java&#115;cript:alert(1)">x</a>',
             '<a href="javascript&colon;alert(1)">x</a>',
-            '<a href="/x/?a=1&amp;b=2">safe link with an entity</a>',
         ],
     )
     def test_possible_dangerous_urls_still_reach_the_parser(self, html):
         assert _may_contain_dangerous_url(html) is True
+
+    @pytest.mark.parametrize(
+        "html",
+        [
+            '<a href="/x/?a=1&amp;b=2">safe link with an entity</a>',
+            "<p>Tom &amp; Jerry &copy; 2026 &mdash; all&nbsp;rights</p><a href='/a/'>a</a>",
+            '<a href="/search/?q=a&b=2&c=3">query string</a>',
+            '<p>Fish &amp; chips &hellip; 5 &lt; 6 &gt; 4</p><a href="/x/">x</a>',
+            '<a href="/x/?a=1&copy=2">named reference followed by = in a query</a>',
+        ],
+    )
+    def test_benign_entities_skip_the_parser(self, html):
+        assert _may_contain_dangerous_url(html) is False
+        assert neutralize_dangerous_urls(html) is html
+
+    @pytest.mark.parametrize(
+        "url",
+        [
+            "&#106;avascript:alert(1)",
+            "&#x6A;avascript:alert(1)",
+            "&#X6a;avascript:alert(1)",
+            "javascript&colon;alert(1)",
+            "java&Tab;script:alert(1)",
+            "java&NewLine;script:alert(1)",
+            "&NewLine;javascript:alert(1)",
+            "&#106avascript:alert(1)",
+            "javascript&#58alert(1)",
+            "javascript&#x3A;alert(1)",
+            "&#0000106;avascript:alert(1)",
+            "vbscript&colon;msgbox(1)",
+            "&#118;bscript:msgbox(1)",
+            "data&colon;text/html,x",
+            "java&Tab;script&colon;alert(1)",
+        ],
+    )
+    @pytest.mark.parametrize(
+        "form",
+        [
+            '<p>Tom &amp; Jerry</p><a href="{url}">x</a>',
+            "<p>&copy; 2026</p><a href='{url}'>x</a>",
+            '<a href="/q/?a=1&amp;b=2">q</a><a href={url}>x</a>',
+            '<p>&mdash;</p><object data="{url}"></object>',
+        ],
+    )
+    def test_entity_obfuscated_urls_beside_benign_entities_are_neutralized(
+        self, url, form
+    ):
+        html = form.format(url=url)
+        assert _may_contain_dangerous_url(html) is True
+        cleaned = neutralize_dangerous_urls(html)
+        assert url not in cleaned
+        assert live_dangerous_urls(cleaned) == []
+        if "<object" in form:
+            assert 'data="#"' in cleaned
+        else:
+            assert "#" in cleaned
+
+    @pytest.mark.parametrize(
+        "url",
+        [
+            "javascript&colon&semi;",
+            "javascript&amp;colon;",
+            "javascript&amp;colon&semi;",
+            "&#38;#106;avascript:alert(1)",
+            "java&amp;Tab;script:alert(1)",
+            "vbscript&amp;colon;msgbox(1)",
+            "data&amp;colon;text/html,x",
+        ],
+    )
+    def test_doubly_encoded_urls_beside_benign_entities_are_neutralized(self, url):
+        # Attribute values are decoded by the parser and again by
+        # normalize_url(), so a doubly encoded scheme is still dangerous.
+        html = f'<p>Tom &amp; Jerry &copy; 2026</p><a href="{url}alert(1)">x</a>'
+        assert _may_contain_dangerous_url(html) is True
+        cleaned = neutralize_dangerous_urls(html)
+        assert url not in cleaned
+        assert '<a href="#">' in cleaned
+
+    def test_entity_obfuscated_url_result_is_exact(self):
+        html = '<p>A &amp; B</p><a href="&#106;avascript:alert(1)">x</a>'
+        assert neutralize_dangerous_urls(html) == '<p>A &amp; B</p><a href="#">x</a>'
+        html = '<p>&copy;</p><a href="java&Tab;script:alert(1)">x</a>'
+        assert neutralize_dangerous_urls(html) == '<p>&copy;</p><a href="#">x</a>'
 
     @pytest.mark.parametrize(
         ("html", "expected"),

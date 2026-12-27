@@ -114,13 +114,31 @@ def _may_contain_dangerous_url(html: str) -> bool:
 
     Every dangerous URL contains ``javascript:``, ``vbscript:`` or ``data:`` once
     character references are decoded and dropped characters are removed.
-    Without ``&`` nothing is encoded as a character reference, and dropping
-    characters cannot join text across a character reference either, so the
-    three tokens can be looked for directly. With ``&`` the answer is always
-    "maybe", and the full parse decides.
+    Character references only exist where there is an ``&``, so HTML without
+    ``&`` is searched as it is. HTML with ``&`` is decoded with
+    ``html.unescape()`` first, which is much cheaper than parsing it.
+
+    Decoding happens twice at most, because an attribute value can be decoded
+    twice before its scheme is read: ``HTMLParser`` decodes character
+    references in attribute values, and ``normalize_url()`` decodes the value
+    again. So ``javascript&colon&semi;`` reaches the scheme check as
+    ``javascript:``, and one decoding pass over the document would miss it.
+    A second pass only runs while an ``&`` is left, for example after
+    ``&amp;`` decoded to ``&``.
+
+    Decoding the whole document is safe even though attribute values follow
+    slightly different rules: in an attribute, a named reference without its
+    semicolon is left alone when it is not a known name or is followed by
+    ``=``, while ``html.unescape()`` may still decode a known prefix
+    (``&notit;`` stays in an attribute, but becomes ``¬it;`` here).
+    ``html.unescape()`` therefore decodes at least what the parser decodes in
+    an attribute, and never less, so it cannot hide a token that the parser
+    would reveal. Decoding more can only send harmless HTML to the parser.
     """
     if "&" in html:
-        return True
+        html = unescape(html)
+        if "&" in html:
+            html = unescape(html)
     lowered = html.translate(_DROPPED_IN_URL).lower()
     return "javascript:" in lowered or "vbscript:" in lowered or "data:" in lowered
 
