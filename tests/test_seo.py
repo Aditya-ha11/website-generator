@@ -242,3 +242,36 @@ def test_themes_keep_basic_tags_without_wg_seo(tmp_path, monkeypatch, theme):
     assert 'rel="canonical"' in html
     assert "og:title" not in html
     assert not (root / "output" / "robots.txt").exists()
+
+
+def test_listing_pages_do_not_use_list_text_as_description(tmp_path, monkeypatch):
+    root = _site(
+        tmp_path,
+        monkeypatch,
+        {"extensions": {"enabled": ["wg-seo", *PLUGINS, "TaxonomyPlugin"]}},
+        {
+            "source/blog/first.md": page(
+                "First post", "Body.", summary="First summary.", tags=["python"]
+            )
+        },
+    )
+    for rel in ("output/blog/index.html", "output/tags/python/index.html", "output/tags/index.html"):
+        html = read(root, rel)
+        (description,) = _meta(html, "description")
+        assert description == "A test site.", rel
+        assert "View details" not in description
+        assert _meta(html, "og:description") == ["A test site."], rel
+    # Posts still describe themselves.
+    assert _meta(read(root, "output/blog/first-post/index.html"), "description") == ["First summary."]
+
+
+def test_collection_index_description_is_used_when_configured(tmp_path, monkeypatch):
+    collections = base_config()["content"]["collections"]
+    blog = {**collections["blog"], "index": {**collections["blog"]["index"], "description": "All posts."}}
+    root = _site(
+        tmp_path,
+        monkeypatch,
+        {"content": {"collections": {"blog": blog}}},
+        {"source/blog/first.md": page("First post", "Body.")},
+    )
+    assert _meta(read(root, "output/blog/index.html"), "description") == ["All posts."]

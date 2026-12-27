@@ -55,8 +55,8 @@
   "styles/theme-base.css": "7d08184e42a34d82b7972b2227cc78a7a2427c560b62423bfb0f48fa438dc6f5",
   "styles/theme-overrides.css": "9eb6dc24ccf52244044b23f39eb1861dde70fe5b45ef6ad3318a278e98355389",
   "styles/theme.css": "ebd9dba896f7a7c89af97f5fb5bd40f575268d9f32dee7ec674414ec946ed5d4",
-  "tags/architecture/index.html": "32c9669dbae59b3532ffb984c999a9bcbe71a62c79a93a949250d68cda2c8bc9",
-  "tags/index.html": "c774774c6c1dc3d96f6407b2e11e3302ff0ffecd765d21743c5f6691a4f949fb",
-  "tags/python/index.html": "db9519b44673d88fb13c2a132045e56bf60f954ff30da649293e8739218fc42c",
-  "tags/static-site-generators/index.html": "ed96a8cef63f899f35288a0ef23f0bf31087816dee3d18675873863ad60ca937"
+  "tags/architecture/index.html": "54c4d45590b8e48ad701752bb8f6482b04e272c3d78a86c6745a88f3fbc9eec7",
+  "tags/index.html": "ac2cc345d9670dd4843f82157ccbc95454b5c90e42adf609d8dd221997bda502",
+  "tags/python/index.html": "27d2c1c3e747aa6a8a9d0c0624632989cbf43a5c9aa9355e62ad1162cbe5585f",
+  "tags/static-site-generators/index.html": "f65920232916d6164ebab29da1d872be36431f14376d7eed70bc3c1bd8fce5c8"
 }

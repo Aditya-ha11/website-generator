@@ -11,6 +11,13 @@ JSON-LD: `WebSite` on the home page, `BlogPosting` for posts, `Product` with
 an `Offer` (price in rial) when `wg-commerce` is on, and a `BreadcrumbList`.
 The build also writes `robots.txt` pointing at the sitemap.
 
+The meta description comes from the page's `description` or `summary`, or
+otherwise from the first words of its body. Collection index pages and tag or
+category pages are lists of links rather than prose, so they use their own
+description when one is set (`content.collections.<name>.index.description`
+for a collection index) and otherwise `seo.default_description` or
+`site.description`.
+
 ## Site-wide settings
 
 ```yaml

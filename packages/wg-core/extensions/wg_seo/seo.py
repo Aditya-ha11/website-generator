@@ -183,12 +183,20 @@ class SeoBuilder:
             template = str(self.settings.get("title_template") or "{title}")
             title = template.replace("{title}", raw_title).replace("{site}", self.site_name)
 
+        # Generated listing pages (collection indexes, tag and category pages)
+        # have no prose of their own: their body is a list of links, titles and
+        # "View details" labels, which made a poor meta description. They use
+        # their own description when one is configured, else the site default.
+        listing = getattr(page, "is_collection_index", False) or getattr(
+            page, "is_taxonomy_page", False
+        )
+        body_text = "" if listing else plain_text(context.get("content", ""))
         description = truncate(
             plain_text(
                 overrides.get("description")
                 or fields.get("description")
                 or fields.get("summary")
-                or plain_text(context.get("content", ""))
+                or body_text
                 or self.settings.get("default_description")
                 or self.config.get("site.description", "")
             )
